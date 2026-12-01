@@ -60,4 +60,3 @@ jobs:
           tags: ghcr.io/${{ env.GITHUB_OWNER_LOWER }}/${{ inputs.image_name }}:${{ inputs.image_version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          outputs: type=registry,compression=zstd,compression-level=3

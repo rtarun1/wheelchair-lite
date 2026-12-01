@@ -85,7 +85,7 @@ RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
 
 # install ros2 packages
 RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-    ros-$ROS_DISTRO-ros-base \
+    ros-$ROS_DISTRO-desktop \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # setup entrypoint
