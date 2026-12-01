@@ -32,7 +32,6 @@ ENV LC_ALL=C.UTF-8
 RUN echo 'Asia/Kolkata' > /etc/timezone && \
     ln -s /usr/share/zoneinfo/Asia/Kolkata /etc/localtime && \
     apt-get update && \
-    apt-get install -q -y --no-install-recommends tzdata && \
     rm -rf /var/lib/apt/lists/*
 
 # install packages
