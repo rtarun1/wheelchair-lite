@@ -5,4 +5,4 @@
 set -ex
 
 # set up bash shortcuts by sourcing the shortcuts script in bashrc
-echo "source /home/ubuntu/rrc_data/src/scripts/shortcuts.sh" >> /home/ubuntu/.bashrc
+echo "source /home/ubuntu/wheelchair_lite/src/scripts/shortcuts.sh" >> /home/ubuntu/.bashrc

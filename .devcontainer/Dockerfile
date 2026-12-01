@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=nvidia/cuda:12.6.2-devel-ubuntu24.04
+ARG BASE_IMAGE=nvidia/cuda:13.1.2-devel-ubuntu24.04
 FROM $BASE_IMAGE
 
 # basic args

@@ -1,35 +1,9 @@
 {
-    "name": "Wheelchair Lite",
-    "image": "ghcr.io/rtarun1/wheelchair_lite_gpu_jazzy:v0.1",
-    "privileged": true,
-    "workspaceMount": "source=${localWorkspaceFolder},target=/home/ubuntu/wheelchair_lite/src,type=bind",
+    "name": "Wheelchair Lite (GPU)",
+    "dockerComposeFile": "../../compose.yaml",
+    "service": "gpu",
     "workspaceFolder": "/home/ubuntu/wheelchair_lite/src",
-    "mounts": [
-        "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached",
-        "source=${localEnv:HOME}/.Xauthority,target=/root/.Xauthority,type=bind"
-    ],
-
-    "containerEnv": {
-        "DISPLAY": "${localEnv:DISPLAY}", 
-        "WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}",
-        "XDG_RUNTIME_DIR": "${localEnv:XDG_RUNTIME_DIR}",
-        "QT_X11_NO_MITSHM": "1",
-        "NVIDIA_DRIVER_CAPABILITIES": "all",
-        "NVIDIA_VISIBLE_DEVICES": "all",
-        "ROS_DOMAIN_ID": "76",
-        "__NV_PRIME_RENDER_OFFLOAD": "1",
-        "__GLX_VENDOR_LIBRARY_NAME": "nvidia"
-    },
-    "runArgs": [
-        "--privileged",
-        "--gpus=all", // Comment this off if you don't have a GPU
-        "--volume=/dev:/dev", // Realsense and Motor driver
-        "--volume=/media:/media:rw",
-        "--net=host",
-        // "--shm-size=12g",
-        "--ipc=host"
-    ],
+    "initializeCommand": "xhost +local:root",
     "postStartCommand": "sudo chown -R ubuntu:ubuntu /home/ubuntu/wheelchair_lite",
-    "postCreateCommand": "bash  /home/ubuntu/wheelchair_lite/src/scripts/post_create.sh",
-    "initializeCommand": "xhost +local:root"
+    "postCreateCommand": "bash /home/ubuntu/wheelchair_lite/src/scripts/post_create.sh"
 }
