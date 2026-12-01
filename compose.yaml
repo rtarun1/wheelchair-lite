@@ -31,7 +31,7 @@ services:
 
   gpu:
     <<: *common
-    image: ghcr.io/rtarun1/wheelchair_lite_gpu_amd64:v0.4
+    image: ghcr.io/rtarun1/wheelchair_lite_gpu_amd64:v0.3
     container_name: wheelchair_lite_gpu
     environment:
       <<: *common-env

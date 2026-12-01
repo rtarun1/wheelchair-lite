@@ -57,6 +57,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends sudo \
     && chmod 0440 /etc/sudoers.d/${USERNAME}
 
 USER $USERNAME
+WORKDIR /home/$USERNAME
 
 # install packages
 RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
@@ -104,19 +105,18 @@ RUN sudo apt-get update \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # setup colcon mixin and metadata
-RUN colcon mixin add default \
+RUN colcon --log-base /dev/null mixin add default \
     https://raw.githubusercontent.com/colcon/colcon-mixin-repository/master/index.yaml && \
-    colcon mixin update && \
-    colcon metadata add default \
+    colcon --log-base /dev/null mixin update && \
+    colcon --log-base /dev/null metadata add default \
     https://raw.githubusercontent.com/colcon/colcon-metadata-repository/master/index.yaml && \
-    colcon metadata update
+    colcon --log-base /dev/null metadata update
 
 RUN echo 'source /usr/share/bash-completion/bash_completion' >> ~/.bashrc && \
     echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' >> ~/.bashrc && \
     echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 
 # Build and install Realsense-SDK
-WORKDIR /home/$USERNAME
 RUN git clone --depth=1 --progress https://github.com/IntelRealSense/librealsense.git \
     && cd librealsense \
     && mkdir build && cd build \
@@ -127,7 +127,6 @@ RUN git clone --depth=1 --progress https://github.com/IntelRealSense/librealsens
     && sudo rm -rf librealsense
 
 # Build and install Livox-SDK2
-WORKDIR /home/$USERNAME
 RUN git clone --depth=1 --progress https://github.com/Livox-SDK/Livox-SDK2 \
     && cd Livox-SDK2 \
     && mkdir build && cd build \
