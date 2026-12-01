@@ -2,6 +2,7 @@
     "name": "Wheelchair Lite (GPU)",
     "dockerComposeFile": "../../compose.yaml",
     "service": "gpu",
+    "runServices": ["gpu"],
     "workspaceFolder": "/home/ubuntu/wheelchair_lite/src",
     "initializeCommand": "xhost +local:root",
     "postStartCommand": "sudo chown -R ubuntu:ubuntu /home/ubuntu/wheelchair_lite",

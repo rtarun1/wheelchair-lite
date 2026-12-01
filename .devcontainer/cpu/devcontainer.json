@@ -2,6 +2,7 @@
     "name": "Wheelchair Lite (CPU)",
     "dockerComposeFile": "../../compose.yaml",
     "service": "cpu",
+    "runServices": ["cpu"],
     "workspaceFolder": "/home/ubuntu/wheelchair_lite/src",
     "initializeCommand": "xhost +local:root",
     "postStartCommand": "sudo chown -R ubuntu:ubuntu /home/ubuntu/wheelchair_lite",
