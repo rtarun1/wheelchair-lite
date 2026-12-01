@@ -23,7 +23,7 @@ x-common: &common
 services:
   cpu:
     <<: *common
-    image: ghcr.io/rtarun1/wheelchair_lite_cpu_amd64:v0.1
+    image: ghcr.io/rtarun1/wheelchair_lite_cpu_amd64:v0.4
     container_name: wheelchair_lite_cpu
     environment:
       <<: *common-env
@@ -31,7 +31,7 @@ services:
 
   gpu:
     <<: *common
-    image: ghcr.io/rtarun1/wheelchair_lite_gpu_amd64:v0.1
+    image: ghcr.io/rtarun1/wheelchair_lite_gpu_amd64:v0.4
     container_name: wheelchair_lite_gpu
     environment:
       <<: *common-env

@@ -28,11 +28,10 @@ ENV ROS_DISTRO=$ROS_DISTRO
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
+ARG DEBIAN_FRONTEND=noninteractive
 # setup timezone
 RUN echo 'Asia/Kolkata' > /etc/timezone && \
-    ln -s /usr/share/zoneinfo/Asia/Kolkata /etc/localtime && \
-    apt-get update && \
-    rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/share/zoneinfo/Asia/Kolkata /etc/localtime
 
 # install packages
 RUN apt-get update && apt-get install -q -y --no-install-recommends \
@@ -48,7 +47,7 @@ RUN apt-get update && apt-get install -q -y --no-install-recommends \
 RUN curl -L -s -f -o /tmp/ros2-apt-source.deb https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.2.0/ros2-apt-source_1.2.0.noble_all.deb \
     && echo "0804d9b13db770eb87019be414cd78378835228ad5fa801fc88758596dd8f7e5 */tmp/ros2-apt-source.deb" | sha256sum --strict --check \
     && apt-get update \
-    && apt-get install /tmp/ros2-apt-source.deb \
+    && apt-get install -y /tmp/ros2-apt-source.deb \
     && rm -f /tmp/ros2-apt-source.deb \
     && rm -rf /var/lib/apt/lists/*
 
@@ -90,7 +89,7 @@ RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # setup entrypoint
-COPY ./ros_entrypoint.sh /
+COPY --chmod=755 ./ros_entrypoint.sh /
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
 
@@ -105,18 +104,16 @@ RUN sudo apt-get update \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # setup colcon mixin and metadata
-RUN sudo colcon mixin add default \
+RUN colcon mixin add default \
     https://raw.githubusercontent.com/colcon/colcon-mixin-repository/master/index.yaml && \
-    sudo colcon mixin update && \
-    sudo colcon metadata add default \
+    colcon mixin update && \
+    colcon metadata add default \
     https://raw.githubusercontent.com/colcon/colcon-metadata-repository/master/index.yaml && \
-    sudo colcon metadata update
+    colcon metadata update
 
- 
-# echo sources
-RUN echo 'source /usr/share/bash-completion/bash_completion' | sudo tee -a ~/.bashrc > /dev/null && \
-    echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' | sudo tee -a ~/.bashrc > /dev/null && \
-    echo "source /opt/ros/${ROS_DISTRO}/setup.bash" | sudo tee -a ~/.bashrc > /dev/null
+RUN echo 'source /usr/share/bash-completion/bash_completion' >> ~/.bashrc && \
+    echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' >> ~/.bashrc && \
+    echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 
 # Build and install Realsense-SDK
 WORKDIR /home/$USERNAME
