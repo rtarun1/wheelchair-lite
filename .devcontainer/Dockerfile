@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=nvidia/cuda:13.1.2-devel-ubuntu24.04
+ARG BASE_IMAGE=nvidia/cuda:13.1.2-base-ubuntu24.04
 FROM $BASE_IMAGE
 
 # basic args
@@ -72,18 +72,11 @@ RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     libusb-1.0-0-dev \
     libudev-dev \
     pkg-config \
-    libgtk-3-dev \
     wget \
     cmake \
     build-essential \
-    libglfw3-dev \
-    libgl1-mesa-dev \
-    libglu1-mesa-dev \
-    at \
     v4l-utils \
-    xterm \
     tmux \
-    vim \
     nano \
     tree \
     git \
@@ -93,7 +86,7 @@ RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
 
 # install ros2 packages
 RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-    ros-$ROS_DISTRO-desktop \
+    ros-$ROS_DISTRO-ros-base \
     && sudo rm -rf /var/lib/apt/lists/*
 
 # setup entrypoint
@@ -130,7 +123,7 @@ WORKDIR /home/$USERNAME
 RUN git clone --depth=1 --progress https://github.com/IntelRealSense/librealsense.git \
     && cd librealsense \
     && mkdir build && cd build \
-    && cmake ../ -DFORCE_RSUSB_BACKEND=ON -DCMAKE_BUILD_TYPE=Release \
+    && cmake ../ -DFORCE_RSUSB_BACKEND=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF -DBUILD_GRAPHICAL_EXAMPLES=OFF -DBUILD_UNIT_TESTS=OFF \
     && make -j$(nproc) \
     && sudo make install \
     && cd ../.. \
