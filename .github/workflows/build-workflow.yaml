@@ -15,6 +15,11 @@ on:
         description: 'Version/tag for the Docker image'
         required: true
         type: string
+      build_args:
+        description: 'Newline-separated KEY=VALUE build args'
+        required: false
+        type: string
+        default: ''
       runs_on:
         description: 'The type of runner to use'
         required: false
@@ -50,6 +55,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ${{ inputs.build_context }}
+          build-args: ${{ inputs.build_args }}
           push: true
           tags: ghcr.io/${{ env.GITHUB_OWNER_LOWER }}/${{ inputs.image_name }}:${{ inputs.image_version }}
           labels: |
