@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=nvidia/cuda:12.6.2-devel-ubuntu24.04
+ARG BASE_IMAGE=nvidia/cuda:13.1.2-base-ubuntu24.04
 FROM $BASE_IMAGE
 
 # basic args
@@ -28,12 +28,10 @@ ENV ROS_DISTRO=$ROS_DISTRO
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
+ARG DEBIAN_FRONTEND=noninteractive
 # setup timezone
 RUN echo 'Asia/Kolkata' > /etc/timezone && \
-    ln -s /usr/share/zoneinfo/Asia/Kolkata /etc/localtime && \
-    apt-get update && \
-    apt-get install -q -y --no-install-recommends tzdata && \
-    rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/share/zoneinfo/Asia/Kolkata /etc/localtime
 
 # install packages
 RUN apt-get update && apt-get install -q -y --no-install-recommends \
@@ -46,13 +44,23 @@ RUN apt-get update && apt-get install -q -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Setup ROS Apt sources
-RUN add-apt-repository universe \
-    && export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F'"' '{print $4}') \
-    && curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb" \
-    && dpkg -i /tmp/ros2-apt-source.deb
+RUN curl -L -s -f -o /tmp/ros2-apt-source.deb https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.2.0/ros2-apt-source_1.2.0.noble_all.deb \
+    && echo "0804d9b13db770eb87019be414cd78378835228ad5fa801fc88758596dd8f7e5 */tmp/ros2-apt-source.deb" | sha256sum --strict --check \
+    && apt-get update \
+    && apt-get install -y /tmp/ros2-apt-source.deb \
+    && rm -f /tmp/ros2-apt-source.deb \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update && apt-get install -y --no-install-recommends sudo \
+    && rm -rf /var/lib/apt/lists/* \
+    && echo "${USERNAME} ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
+    && chmod 0440 /etc/sudoers.d/${USERNAME}
+
+USER $USERNAME
+WORKDIR /home/$USERNAME
 
 # install packages
-RUN apt-get update && apt-get install -q -y --no-install-recommends \
+RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     bash-completion \
     python3-colcon-common-extensions \
     python3-colcon-mixin \
@@ -64,87 +72,73 @@ RUN apt-get update && apt-get install -q -y --no-install-recommends \
     libusb-1.0-0-dev \
     libudev-dev \
     pkg-config \
-    libgtk-3-dev \
     wget \
     cmake \
     build-essential \
-    libglfw3-dev \
-    libgl1-mesa-dev \
-    libglu1-mesa-dev \
-    at \
     v4l-utils \
-    xterm \
     tmux \
-    vim \
     nano \
     tree \
     git \
-    && rm -rf /var/lib/apt/lists/*
+    && sudo apt-get autoremove -y \
+    && sudo apt-get clean -y \
+    && sudo rm -rf /var/lib/apt/lists/*
 
 # install ros2 packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     ros-$ROS_DISTRO-desktop \
-    && rm -rf /var/lib/apt/lists/*
+    && sudo rm -rf /var/lib/apt/lists/*
 
 # setup entrypoint
-COPY ./ros_entrypoint.sh /
+COPY --chmod=755 ./ros_entrypoint.sh /
 
 ENTRYPOINT ["/ros_entrypoint.sh"]
 
 # bootstrap rosdep
-RUN rosdep init && \
+RUN sudo rosdep init && \
     rosdep update --rosdistro $ROS_DISTRO
 
 # install ros2 packages
 COPY ./rosPkgs.list /tmp/rosPkgs.list
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    $(cat /tmp/rosPkgs.list) \
-    && rm -rf /var/lib/apt/lists/*
+RUN sudo apt-get update \
+    && sudo apt-get -y install --no-install-recommends $(cat /tmp/rosPkgs.list) \
+    && sudo rm -rf /var/lib/apt/lists/*
 
 # setup colcon mixin and metadata
-RUN colcon mixin add default \
+RUN colcon --log-base /dev/null mixin add default \
     https://raw.githubusercontent.com/colcon/colcon-mixin-repository/master/index.yaml && \
- colcon mixin update && \
- colcon metadata add default \
+    colcon --log-base /dev/null mixin update && \
+    colcon --log-base /dev/null metadata add default \
     https://raw.githubusercontent.com/colcon/colcon-metadata-repository/master/index.yaml && \
- colcon metadata update
+    colcon --log-base /dev/null metadata update
 
- 
-# echo sources
-RUN echo 'source /usr/share/bash-completion/bash_completion' >> /home/$USERNAME/.bashrc && \
-    echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' >> /home/$USERNAME/.bashrc && \
-    echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /home/$USERNAME/.bashrc 
+RUN echo 'source /usr/share/bash-completion/bash_completion' >> ~/.bashrc && \
+    echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' >> ~/.bashrc && \
+    echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 
 # Build and install Realsense-SDK
-WORKDIR /home/$USERNAME
-RUN git clone --depth=1 --progress https://github.com/IntelRealSense/librealsense.git --branch v2.56.2 \
+RUN git clone --depth=1 --progress https://github.com/IntelRealSense/librealsense.git \
     && cd librealsense \
     && mkdir build && cd build \
-    && cmake ../ -DFORCE_RSUSB_BACKEND=ON -DCMAKE_BUILD_TYPE=Release \
+    && cmake ../ -DFORCE_RSUSB_BACKEND=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF -DBUILD_GRAPHICAL_EXAMPLES=OFF -DBUILD_UNIT_TESTS=OFF \
     && make -j$(nproc) \
-    && make install \
+    && sudo make install \
     && cd ../.. \
-    && rm -rf librealsense
+    && sudo rm -rf librealsense
 
 # Build and install Livox-SDK2
-WORKDIR /home/$USERNAME
 RUN git clone --depth=1 --progress https://github.com/Livox-SDK/Livox-SDK2 \
     && cd Livox-SDK2 \
     && mkdir build && cd build \
     && cmake .. \
     && make -j$(nproc) \
-    && make install -j$(nproc) \
+    && sudo make install -j$(nproc) \
     && cd ../.. \
-    && rm -rf Livox-SDK2
+    && sudo rm -rf Livox-SDK2
 
-RUN echo 'export TERM="xterm-256color"' | tee -a /home/$USERNAME/.bashrc > /dev/null && \
-echo "export PS1='\\[\\033[01;32m\\]\\u@\\h:\\[\\033[01;34m\\]\\w\\$\\[\\033[00m\\] '" | tee -a /home/$USERNAME/.bashrc > /dev/null
-
-# give bro sudo
-RUN echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
-    && chmod 0440 /etc/sudoers.d/${USERNAME}
-
-USER $USERNAME
+# Set TERM and colorful prompt in bashrc
+RUN echo 'export TERM="xterm-256color"' | sudo tee -a ~/.bashrc > /dev/null && \
+    echo "export PS1='\\[\\033[01;32m\\]\\u@\\h:\\[\\033[01;34m\\]\\w\\$\\[\\033[00m\\] '" | sudo tee -a ~/.bashrc > /dev/null
 
 # handle default shell
 SHELL ["/bin/bash", "-c"]
